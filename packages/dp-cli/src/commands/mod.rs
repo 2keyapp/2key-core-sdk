@@ -1,6 +1,7 @@
 pub mod admin;
 pub mod auth;
 pub mod csr;
+pub mod grants;
 pub mod invite;
 pub mod machine;
 pub mod org;

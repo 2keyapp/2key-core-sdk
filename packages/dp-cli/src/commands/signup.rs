@@ -5,6 +5,7 @@ use console::style;
 use dp_rust_sdk::{jwt_claim_string, load_session, ResolvedConfig};
 
 use crate::auth_client;
+use crate::commands::grants::GrantArgs;
 use crate::commands::org;
 use crate::store;
 
@@ -24,6 +25,9 @@ pub struct SignupArgs {
     /// Enterprise org keyed by a brand slug (entity id = SLUG)
     #[arg(long, value_name = "SLUG")]
     brand: Option<String>,
+    /// Extra root grants (every credential issued later must fit in them)
+    #[command(flatten)]
+    grants: GrantArgs,
 }
 
 pub struct SignupTarget {
@@ -47,7 +51,7 @@ pub async fn run(args: SignupArgs, cfg: &ResolvedConfig) -> dp_rust_sdk::Result<
         ));
     };
 
-    org::init_entity(cfg, &target.entity_id, target.package, false).await?;
+    org::init_entity(cfg, &target.entity_id, target.package, false, &args.grants).await?;
     println!(
         "  package {} ({})",
         target.package,

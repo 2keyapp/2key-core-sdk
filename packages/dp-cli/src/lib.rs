@@ -56,6 +56,9 @@ enum Command {
         /// Ask the server to generate Entity CA keys (test/dev only).
         #[arg(long)]
         server_keys: bool,
+        /// Extra root grants (every credential issued later must fit in them)
+        #[command(flatten)]
+        grants: commands::grants::GrantArgs,
     },
     /// Generate a machine key + CSR, sign locally, enroll-instant (localhost).
     Gen {
@@ -149,7 +152,8 @@ async fn run_lifecycle(cli: Cli, mut cfg: ResolvedConfig) -> dp_rust_sdk::Result
             entity_id,
             package,
             server_keys,
-        } => commands::org::init_entity(&cfg, &entity_id, &package, server_keys).await,
+            grants,
+        } => commands::org::init_entity(&cfg, &entity_id, &package, server_keys, &grants).await,
         Command::Gen {
             org,
             name,
