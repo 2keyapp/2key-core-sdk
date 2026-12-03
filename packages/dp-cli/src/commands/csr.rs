@@ -5,6 +5,7 @@ use dp_rust_sdk::{enrollment_id, EnrollListItem, ResolvedConfig};
 
 use crate::client;
 use crate::commands::admin;
+use crate::commands::grants::GrantArgs;
 use crate::commands::infer_entity_id;
 
 #[derive(Args, Debug)]
@@ -36,6 +37,9 @@ enum CsrCommand {
         yes: bool,
         #[arg(long, default_value = "pending")]
         status: String,
+        /// The machine's grants (default: machine.connect on its name)
+        #[command(flatten)]
+        grants: GrantArgs,
     },
     /// Reject an enrollment
     Reject {
@@ -61,9 +65,10 @@ pub async fn run(args: CsrArgs, cfg: &ResolvedConfig) -> dp_rust_sdk::Result<()>
             selector,
             yes,
             status,
+            grants,
         } => {
             let id = resolve_id(cfg, &org, &status, &selector).await?;
-            admin::approve_cmd(cfg, &id, Some(&org), yes).await
+            admin::approve_cmd(cfg, &id, Some(&org), yes, &grants).await
         }
         CsrCommand::Reject {
             selector,

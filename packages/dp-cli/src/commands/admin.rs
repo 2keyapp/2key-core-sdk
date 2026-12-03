@@ -2,11 +2,13 @@ use clap::{Args, Subcommand};
 use console::style;
 use dp_rust_sdk::{
     admin_ca_cert, approve_enrollment, csr_fingerprint, enrollment_id, fetch_enrollment,
-    load_state, reject_enrollment, requester_label, require_entity_ca, save_state, EnrollListItem,
-    EnrollmentStatus, FileKeyStore, KeyStore, ResolvedConfig, KEY_MACHINE_CSR,
+    load_state, reject_enrollment, requester_label, require_entity_ca, save_state,
+    with_entity_scope, EnrollListItem, EnrollmentStatus, FileKeyStore, KeyStore, ResolvedConfig,
+    KEY_MACHINE_CSR,
 };
 
 use crate::client;
+use crate::commands::grants::GrantArgs;
 use crate::store;
 
 #[derive(Args, Debug)]
@@ -51,6 +53,9 @@ enum AdminMachineCommand {
         /// Entity id, used if enroll-get is unavailable
         #[arg(long)]
         org: Option<String>,
+        /// The machine's grants (default: machine.connect on its name)
+        #[command(flatten)]
+        grants: GrantArgs,
     },
     /// Reject an enrollment
     Reject {
@@ -100,7 +105,8 @@ pub async fn run(args: AdminArgs, cfg: &ResolvedConfig) -> dp_rust_sdk::Result<(
                 request_id,
                 yes,
                 org,
-            } => approve_cmd(cfg, &request_id, org.as_deref(), yes).await,
+                grants,
+            } => approve_cmd(cfg, &request_id, org.as_deref(), yes, &grants).await,
             AdminMachineCommand::Reject { request_id, yes } => {
                 reject_cmd(cfg, &request_id, yes).await
             }
@@ -158,9 +164,11 @@ pub(crate) async fn approve_cmd(
     request_id: &str,
     org: Option<&str>,
     yes: bool,
+    grants: &GrantArgs,
 ) -> dp_rust_sdk::Result<()> {
     let client = client(cfg);
     let store = store(cfg)?;
+    let permissions = grants.load()?;
     let item = load_enrollment(cfg, request_id, org).await?;
     print_enrollment(&item);
 
@@ -183,7 +191,11 @@ pub(crate) async fn approve_cmd(
         return Ok(());
     }
 
-    let res = approve_enrollment(&client, &ca, &item, &cfg.separator, None, 365).await?;
+    let permissions = permissions.map(|p| with_entity_scope(p, &entity_id));
+    if let Some(p) = &permissions {
+        println!("grants    {} capabilities", p.len());
+    }
+    let res = approve_enrollment(&client, &ca, &item, &cfg.separator, permissions, 365).await?;
     println!(
         "{} {}",
         style("approved").green().bold(),

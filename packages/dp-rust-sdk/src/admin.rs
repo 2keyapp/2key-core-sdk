@@ -156,17 +156,27 @@ pub fn require_entity_ca(store: &impl KeyStore, entity_id: &str) -> Result<Entit
     })
 }
 
+/// Root grants: the package's Machine AuthN set plus the tenant's [extra]
+/// (e.g. the OS20 `organization_owner` profile), all scoped to the entity.
+fn root_permissions(package: &str, extra: &[Capability], entity_id: &str) -> Vec<Capability> {
+    let mut permissions = kickstart_permissions(package);
+    permissions.extend(extra.iter().cloned());
+    with_entity_scope(permissions, entity_id)
+}
+
 /// Generate Entity Root + Root Admin + CA locally (keys never leave this process).
+/// [extra] grants join the root's; every credential issued later must fit in them.
 pub fn prepare_client_keyed_kickstart(
     entity_id: &str,
     package: &str,
+    extra: &[Capability],
 ) -> Result<(EntityCaMaterial, KickstartRequest)> {
     let entity_id = entity_id.to_ascii_lowercase();
     let pkg = parse_package(package)?;
     let cn = format!("{entity_id} Entity CA");
     let ca = create_self_signed_ca(&cn)?;
     let admin = generate_ed25519()?;
-    let permissions = with_entity_scope(kickstart_permissions(package), &entity_id);
+    let permissions = root_permissions(package, extra, &entity_id);
     let (not_before, not_after) = validity_rfc3339(365);
 
     let root_unsigned = unsigned_credential(
@@ -229,9 +239,10 @@ pub fn prepare_client_keyed_kickstart(
 pub fn kickstart_request_from_material(
     ca: &EntityCaMaterial,
     package: &str,
+    extra: &[Capability],
 ) -> Result<KickstartRequest> {
     let pkg = parse_package(package)?;
-    let permissions = with_entity_scope(kickstart_permissions(package), &ca.entity_id);
+    let permissions = root_permissions(package, extra, &ca.entity_id);
     let (not_before, not_after) = validity_rfc3339(365);
     let root_unsigned = unsigned_credential(
         CredentialKind::EntityRoot,
@@ -572,7 +583,7 @@ mod tests {
 
     #[test]
     fn client_keyed_kickstart_has_plugin_fields() {
-        let (ca, req) = prepare_client_keyed_kickstart("Smoke.TEST", "enterprise").unwrap();
+        let (ca, req) = prepare_client_keyed_kickstart("Smoke.TEST", "enterprise", &[]).unwrap();
         assert_eq!(ca.entity_id, "smoke.test");
         assert!(req.is_client_keyed());
         assert_eq!(req.entity_id, "smoke.test");
