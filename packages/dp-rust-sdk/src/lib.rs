@@ -11,6 +11,7 @@ mod config;
 mod credential;
 mod enrollment;
 mod error;
+mod grants;
 mod identity;
 mod keystore;
 mod lifecycle;
@@ -20,10 +21,10 @@ mod types;
 
 pub use admin::{
     admin_ca_cert, admin_ca_key, admin_ca_meta, approve_enrollment, create_entity_ca,
-    csr_fingerprint, enrollment_id, fetch_enrollment, issue_machine_leaf, load_entity_ca,
-    persist_kickstart_response, prepare_client_keyed_kickstart, kickstart_request_from_material,
-    reject_enrollment, requester_label,
-    require_entity_ca, save_entity_ca, EntityCaMaterial, IssuedMachineLeaf,
+    csr_fingerprint, enrollment_id, fetch_enrollment, issue_machine_leaf,
+    kickstart_request_from_material, load_entity_ca, persist_kickstart_response,
+    prepare_client_keyed_kickstart, reject_enrollment, requester_label, require_entity_ca,
+    save_entity_ca, EntityCaMaterial, IssuedMachineLeaf,
 };
 pub use agent::{load_agent_identity, AgentIdentity};
 pub use billing_ids::{jwt_claim_string, jwt_payload, BillingPartyIds};
@@ -38,6 +39,7 @@ pub use enrollment::{
     enroll_machine, load_state, pull_enrollment, save_state, wait_for_approval, EnrollParams,
 };
 pub use error::{Error, Result};
+pub use grants::{grants_from_value, load_grants, narrow_grants, parse_scope_pairs};
 pub use identity::MachineIdentity;
 pub use keystore::{
     keys, FileKeyStore, KeyStore, MemoryKeyStore, KEY_CHAIN, KEY_CONFIG, KEY_CREDENTIAL,
@@ -54,11 +56,10 @@ pub use session::{
 };
 pub use types::{
     normalize_ca_file_pem, CatalogResponse, CredentialListItem, CredentialStatusResponse,
-    DecommissionResponse,     EnrollApproveRequest, EnrollApproveResponse, EnrollCreateRequest, EnrollCreateResponse,
-    EnrollInstantRequest, EnrollInstantResponse, EnrollInviteRequest, EnrollInviteResponse,
-    EnrollListItem,
-    EnrollPullResponse, EnrollmentStatus, EntityResponse, IssuedCerts, KeyAlgo,
-    KickstartKeyMaterial, KickstartRequest, KickstartResponse, MachineKind,
+    DecommissionResponse, EnrollApproveRequest, EnrollApproveResponse, EnrollCreateRequest,
+    EnrollCreateResponse, EnrollInstantRequest, EnrollInstantResponse, EnrollInviteRequest,
+    EnrollInviteResponse, EnrollListItem, EnrollPullResponse, EnrollmentStatus, EntityResponse,
+    IssuedCerts, KeyAlgo, KickstartKeyMaterial, KickstartRequest, KickstartResponse, MachineKind,
     MachinePermissionsRequest, MachinePermissionsResponse, MachineRenewRequest,
     MachineRenewResponse, MachineState, PlatformRootResponse, RevokeResponse,
 };
