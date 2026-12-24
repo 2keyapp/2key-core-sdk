@@ -913,11 +913,14 @@ pub struct SignIntermediateCaParams<'a> {
     pub parent_common_name: &'a str,
     /// Validity in days. Default 1825, inside the parent's 3650.
     pub not_after_days: Option<i64>,
+    /// CAs this one may have below it (X.509 pathLenConstraint). Default 0:
+    /// it signs leaves only. IDR: device intermediate 2, zone 1, sub-zone 0.
+    pub path_len: Option<u8>,
 }
 
 /// Issue a CA certificate for `child_public_jwk`, signed by the parent CA.
 ///
-/// Path length 0: the subordinate CA signs leaves, never further CAs. Leaves it
+/// Path length `path_len` (default 0: signs leaves, never further CAs). Leaves it
 /// signs chain as leaf → this cert → parent via `sign_client_cert_from_csr`
 /// with `ca_cert_pem` = this cert + the parent's cert.
 pub fn sign_intermediate_ca(params: SignIntermediateCaParams<'_>) -> Result<String, MtlsError> {
@@ -940,7 +943,7 @@ pub fn sign_intermediate_ca(params: SignIntermediateCaParams<'_>) -> Result<Stri
         .map_err(|e| MtlsError::Rcgen(e.to_string()))?;
 
     let mut child = ca_params(params.child_common_name)?;
-    child.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
+    child.is_ca = IsCa::Ca(BasicConstraints::Constrained(params.path_len.unwrap_or(0)));
     child.not_after = child.not_before + Duration::days(params.not_after_days.unwrap_or(1825));
     let cert = child
         .signed_by(
@@ -1106,6 +1109,7 @@ mod tests {
             parent_private_jwk: &root.private_jwk,
             parent_common_name: &root.common_name,
             not_after_days: None,
+            path_len: None,
         })
         .expect("sign_intermediate_ca");
 
@@ -1150,6 +1154,7 @@ mod tests {
             parent_private_jwk: &root.private_jwk,
             parent_common_name: &root.common_name,
             not_after_days: None,
+            path_len: None,
         });
         assert!(err.is_err());
     }
